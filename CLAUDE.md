@@ -163,3 +163,36 @@ File principali:
 **Bug ancora aperti:**
 - Bug 3 — Appuntamenti di ticket chiusi visibili nella sezione Passati di `/appuntamenti`
 - Bug 4 — `presa_in_carico` non salvata dall'autosave (solo su salvataggio manuale)
+
+### 2026-05-05 — Nuove funzionalità, packaging exe, push GitHub
+
+**Funzionalità aggiunte:**
+- Campo `segnalazione_cliente` (Text, nullable) con migrazione automatica al boot
+- Tab Info ristrutturato in layout a due colonne (55% campi / 45% segnalazione cliente)
+- Ricerca globale in topbar: input 220→320px focus, dropdown 420px, estratto testo
+  contestuale 60 char prima/dopo la parola trovata
+- Favicon SVG (`static/favicon.svg`) — scudo con croce blu su sfondo #161B22
+- `.form-page` portato a `width: 100%` — form ticket occupa tutta la larghezza
+
+**Packaging Windows exe:**
+- `version.py` — `__version__ = '1.0.0'`, `GITHUB_REPO = 'Fox-Anywhere/secticket'`
+- `updater.py` — controlla GitHub Releases API, scarica nuovo exe, batch script per
+  sostituzione a caldo, `sys.exit(0)` per rilasciare lock
+- `run.py` — entry point PyInstaller: risolve `sys._MEIPASS`, percorsi AppData,
+  migrazione DB primo avvio, Flask in thread non-daemon, browser auto-open,
+  update check con `ctypes.MessageBoxW`
+- `secticket.spec` — bundle one-file, `console=False`, datas: templates/static/styles
+- `app.py` modificato: `create_app(db_path, upload_folder, base_dir)` con default
+  relativi per dev; `template_folder`/`static_folder` espliciti; URI SQLite assoluto
+- Build completato: `dist\SecTicket.exe` (15.2 MB), PyInstaller 6.16.0, Python 3.13.2
+- DB migrato correttamente in `%APPDATA%\SecTicket\secticket.db`
+
+**Security review e push GitHub:**
+- `SECRET_KEY` spostato in `os.environ.get('SECRET_KEY', 'secticket-local-dev-key-change-in-prod')`
+- Avatar `DV` → `ST` (SecTicket, neutro)
+- `.gitignore` creato: esclude DB, uploads, `__pycache__`, dist/build, `.claude/`
+- Push iniziale: `Fox-Anywhere/secticket`, branch `main`, 18 file, 4200 righe
+
+**Prossimi step:**
+- Creare GitHub Release v1.0.0 e caricare `dist\SecTicket.exe` come asset
+- Testare flusso auto-update end-to-end (v1.0.0 → v1.0.1)
