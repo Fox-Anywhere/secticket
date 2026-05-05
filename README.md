@@ -12,6 +12,14 @@ Web app per ticketing di sicurezza informatica
    in `%APPDATA%\SecTicket\` al primo avvio
 5. Nessuna installazione richiesta
 
+## Primo avvio — avviso di Windows
+
+Al primo avvio Windows potrebbe mostrare
+un avviso di sicurezza "App non riconosciuta".
+È normale per applicazioni non firmate.
+Clicca "Ulteriori informazioni" → "Esegui comunque".
+Questo avviso appare solo al primo avvio.
+
 ## Avvio da terminale (se doppio click non funziona)
 
 Apri cmd, vai nella cartella dell'exe e scrivi:
