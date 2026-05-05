@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="SecTicket favicon">
+  <rect width="32" height="32" rx="6" fill="#161B22"/>
+  <path d="M16 4.5L24 7.5V14c0 5-3.5 9.4-8 12-4.5-2.6-8-7-8-12V7.5l8-3z" fill="none" stroke="#58A6FF" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M16 9v12M10.5 15h11" fill="none" stroke="#58A6FF" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

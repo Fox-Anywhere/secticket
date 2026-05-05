@@ -1,0 +1,531 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="form-page">
+
+  {# Breadcrumb #}
+  <nav class="breadcrumb">
+    <a href="{{ url_for('dashboard') }}" class="bc-link">Dashboard</a>
+    <span class="bc-sep">›</span>
+    <span class="bc-cur">
+      {% if ticket %}{{ ticket.numero }}{% else %}Nuovo ticket{% endif %}
+    </span>
+  </nav>
+
+  {# Page header #}
+  <div class="form-hdr">
+    <div>
+      <div class="form-title">
+        {% if ticket %}{{ ticket.titolo }}{% else %}Nuovo ticket{% endif %}
+      </div>
+      {% if ticket %}
+        <div class="form-num">
+          #{{ ticket.numero }}
+          {% if ticket.urgenza == 'Critico' %}<span class="badge b-critico" style="margin-left:6px">Critico</span>
+          {% elif ticket.urgenza == 'Alto' %}<span class="badge b-alto" style="margin-left:6px">Alto</span>
+          {% elif ticket.urgenza == 'Moderato' %}<span class="badge b-moderato" style="margin-left:6px">Moderato</span>
+          {% elif ticket.urgenza == 'Basso' %}<span class="badge b-basso" style="margin-left:6px">Basso</span>
+          {% endif %}
+        </div>
+        <div class="tmeta" style="margin-top:4px">
+          <span class="mi">Ultimo aggiornamento: {{ ticket.update_label }}</span>
+          <span class="mi">Presa in carico: {{ ticket.presa_in_carico_label }}</span>
+        </div>
+      {% endif %}
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn-back">← Dashboard</a>
+  </div>
+
+  {# Tab buttons — sempre tutti e 5 nel DOM #}
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab on" onclick="switchTab('info')"  role="tab">Info</button>
+    <button type="button" class="tab"    onclick="switchTab('desc')"  role="tab">Descrizione</button>
+    <button type="button" class="tab"    onclick="switchTab('calls')" role="tab">Chiamate
+      {% if ticket and ticket.chiamate %}<span class="tab-count">{{ ticket.chiamate|length }}</span>{% endif %}
+    </button>
+    <button type="button" class="tab"    onclick="switchTab('appt')"  role="tab">Appuntamenti
+      {% if ticket and ticket.appuntamenti %}<span class="tab-count">{{ ticket.appuntamenti|length }}</span>{% endif %}
+    </button>
+    <button type="button" class="tab"    onclick="switchTab('files')" role="tab">Allegati
+      {% if ticket and ticket.allegati %}<span class="tab-count">{{ ticket.allegati|length }}</span>{% endif %}
+    </button>
+  </div>
+
+  {# ==============================================================
+     FORM PRINCIPALE — contiene tab 1, 2, 3, 4
+     Il tab 5 (Allegati) è fuori dal form per non includere
+     il file input nel POST principale.
+  ============================================================== #}
+  <form id="ticket-form" method="POST" action="{{ url_for('ticket_salva') }}">
+    <input type="hidden" name="ticket_id" value="{{ ticket.id if ticket else '' }}">
+    <input type="hidden" name="numero"    value="{{ ticket.numero if ticket else nuovo_numero }}">
+
+    {# ---------------------------------------------------------- #}
+    {# TAB 1 — Info                                               #}
+    {# ---------------------------------------------------------- #}
+    <div class="tp on" id="tp-info">
+      <div class="info-cols">
+
+        <div class="info-left">
+          <div class="fg tab-section">
+            <div class="f full">
+              <label class="fl" for="titolo">Titolo *</label>
+              <input class="fi" id="titolo" name="titolo" type="text" required
+                     placeholder="Breve descrizione del problema"
+                     value="{{ ticket.titolo if ticket else '' }}">
+            </div>
+            <div class="f">
+              <label class="fl" for="cliente">Cliente</label>
+              <input class="fi" id="cliente" name="cliente" type="text"
+                     placeholder="Nome cliente"
+                     value="{{ ticket.cliente or '' }}">
+            </div>
+            <div class="f">
+              <label class="fl" for="stato">Stato</label>
+              <select class="fs" id="stato" name="stato">
+                {% for s in ['Pendente cliente', 'Pendente vendor', 'Monitoraggio', 'Chiuso'] %}
+                <option value="{{ s }}"
+                  {%- if ticket and ticket.stato == s %} selected
+                  {%- elif not ticket and s == 'Pendente cliente' %} selected
+                  {%- endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="f">
+              <label class="fl" for="urgenza">Urgenza</label>
+              <select class="fs" id="urgenza" name="urgenza">
+                {% for u in ['Basso', 'Moderato', 'Alto', 'Critico'] %}
+                <option value="{{ u }}"
+                  {%- if ticket and ticket.urgenza == u %} selected
+                  {%- elif not ticket and u == 'Moderato' %} selected
+                  {%- endif %}>{{ u }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="fg tab-section">
+            <div class="f">
+              <label class="fl" for="vendor">Vendor</label>
+              <select class="fs" id="vendor" name="vendor">
+                <option value="">— seleziona —</option>
+                {% for v in ['Fortinet', 'Cisco', 'Checkpoint', 'F5', 'Citrix', 'Forcepoint', 'Altro'] %}
+                <option value="{{ v }}"
+                  {%- if ticket and ticket.vendor == v %} selected{%- endif %}>{{ v }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="f">
+              <label class="fl" for="ticket_vendor">N° ticket vendor</label>
+              <input class="fi mono" id="ticket_vendor" name="ticket_vendor" type="text"
+                     placeholder="es. FTI-9923441"
+                     value="{{ ticket.ticket_vendor or '' }}">
+            </div>
+          </div>
+
+          <div class="fg3 tab-section">
+            <div class="f">
+              <label class="fl" for="modello">Modello apparato</label>
+              <input class="fi" id="modello" name="modello" type="text"
+                     placeholder="es. FortiGate 600F"
+                     value="{{ ticket.modello or '' }}">
+            </div>
+            <div class="f">
+              <label class="fl" for="serial_number">Serial number</label>
+              <input class="fi mono" id="serial_number" name="serial_number" type="text"
+                     placeholder="FG600FTMXXXXXX"
+                     value="{{ ticket.serial_number or '' }}">
+            </div>
+            <div class="f">
+              <label class="fl" for="firmware">Firmware / OS</label>
+              <input class="fi" id="firmware" name="firmware" type="text"
+                     placeholder="es. FortiOS 7.4.2"
+                     value="{{ ticket.firmware or '' }}">
+            </div>
+          </div>
+
+          <div class="f tab-section">
+            <label class="fl" for="tags">Tag (opzionali)</label>
+            <input class="fi" id="tags" name="tags" type="text"
+                   placeholder="VPN, HA, Memory-leak, Firmware-upgrade (separati da virgola)"
+                   value="{{ ticket.tags or '' }}">
+          </div>
+
+          <div class="fg tab-section">
+            <div class="f">
+              <label class="fl" for="presa_in_carico_data">Presa in carico — data</label>
+              <input class="fi" id="presa_in_carico_data" name="presa_in_carico_data" type="date"
+                     value="{{ ticket.presa_in_carico.strftime('%Y-%m-%d') if ticket and ticket.presa_in_carico else '' }}">
+            </div>
+            <div class="f">
+              <label class="fl">Ora</label>
+              <input class="fi" name="presa_in_carico_ora" type="time"
+                     value="{{ ticket.presa_in_carico.strftime('%H:%M') if ticket and ticket.presa_in_carico else '' }}">
+            </div>
+          </div>
+        </div>{# /info-left #}
+
+        <div class="info-right">
+          <label class="fl" for="segnalazione_cliente">Segnalazione cliente</label>
+          <div class="fta-wrap">
+            <textarea class="fta" id="segnalazione_cliente" name="segnalazione_cliente"
+                      placeholder="Testo riportato dal cliente: sintomi, messaggi di errore, impatto percepito...">{{ ticket.segnalazione_cliente or '' }}</textarea>
+          </div>
+        </div>{# /info-right #}
+
+      </div>{# /info-cols #}
+    </div>
+
+    {# ---------------------------------------------------------- #}
+    {# TAB 2 — Descrizione                                        #}
+    {# ---------------------------------------------------------- #}
+    <div class="tp" id="tp-desc">
+      <div class="tab-stack">
+        <div class="f">
+          <label class="fl" for="descrizione">Descrizione attività eseguite</label>
+          <div class="fta-wrap">
+            <textarea class="fta" id="descrizione" name="descrizione"
+                      placeholder="Comandi eseguiti, log analizzati, configurazioni modificate, output TAC, step di troubleshooting...">{{ ticket.descrizione or '' }}</textarea>
+          </div>
+        </div>
+        <div class="f">
+          <label class="fl" for="logbook">Note personali / Logbook</label>
+          <div class="fta-wrap">
+            <textarea class="fta" id="logbook" name="logbook"
+                      placeholder="Ipotesi, intuizioni, pensieri non ancora confermati — non esportati al cliente">{{ ticket.logbook or '' }}</textarea>
+          </div>
+        </div>
+        <div class="fg">
+          <div class="f">
+            <label class="fl" for="prossima_azione">Prossima azione</label>
+            <input class="fi" id="prossima_azione" name="prossima_azione" type="text"
+                   placeholder="es. Follow-up TAC, attendere hotfix..."
+                   value="{{ ticket.prossima_azione or '' }}">
+          </div>
+          <div class="f">
+            <label class="fl" for="data_prossima_azione">Data prevista</label>
+            <input class="fi" id="data_prossima_azione" name="data_prossima_azione" type="date"
+                   value="{{ ticket.data_prossima_azione.isoformat() if ticket and ticket.data_prossima_azione else '' }}">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ---------------------------------------------------------- #}
+    {# TAB 3 — Chiamate                                           #}
+    {# ---------------------------------------------------------- #}
+    <div class="tp" id="tp-calls">
+      <table class="call-table">
+        <thead>
+          <tr>
+            <th>Ora</th>
+            <th>Numero</th>
+            <th>Nome / Ruolo</th>
+            <th>Esito / Note</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="call-tbody">
+          {% if ticket and ticket.chiamate %}
+            {% for c in ticket.chiamate %}
+            <tr class="crow">
+              <td><input class="fi fi-time" type="time" name="chiamata_ora[]"    value="{{ c.ora or '' }}"></td>
+              <td><input class="fi fi-tel"  type="tel"  name="chiamata_numero[]" value="{{ c.numero_telefono or '' }}" placeholder="+39 02..."></td>
+              <td><input class="fi fi-name"             name="chiamata_nome[]"   value="{{ c.nome_ruolo or '' }}" placeholder="Nome Cognome"></td>
+              <td><input class="fi fi-full"             name="chiamata_esito[]"  value="{{ c.esito_note or '' }}" placeholder="Esito / Note..."></td>
+              <td>
+                <button type="button" class="ibtn del" onclick="rmCall(this)" title="Elimina riga">
+                  <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12" aria-hidden="true">
+                    <line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/>
+                  </svg>
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+          <tr class="crow">
+            <td><input class="fi fi-time" type="time" name="chiamata_ora[]"></td>
+            <td><input class="fi fi-tel"  type="tel"  name="chiamata_numero[]" placeholder="+39 02..."></td>
+            <td><input class="fi fi-name"             name="chiamata_nome[]"   placeholder="Nome Cognome"></td>
+            <td><input class="fi fi-full"             name="chiamata_esito[]"  placeholder="Esito / Note..."></td>
+            <td>
+              <button type="button" class="ibtn del" onclick="rmCall(this)" title="Elimina riga">
+                <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12" aria-hidden="true">
+                  <line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/>
+                </svg>
+              </button>
+            </td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+      <button type="button" class="add-row" onclick="addCall()">+ Aggiungi chiamata</button>
+    </div>
+
+    {# ---------------------------------------------------------- #}
+    {# TAB 4 — Appuntamenti                                       #}
+    {# ---------------------------------------------------------- #}
+    <div class="tp" id="tp-appt">
+      <div id="appt-list">
+        {% set appts = ticket.appuntamenti if ticket and ticket.appuntamenti else [] %}
+        {% if appts %}
+          {% for a in appts %}
+          <div class="appt-row">
+            <div class="fg3">
+              <div class="f">
+                <label class="fl">Data</label>
+                <input class="fi" type="date" name="appt_data[]"
+                       value="{{ a.data.isoformat() if a.data else '' }}">
+              </div>
+              <div class="f">
+                <label class="fl">Ora</label>
+                <input class="fi" type="time" name="appt_ora[]" value="{{ a.ora or '' }}">
+              </div>
+              <div class="f">
+                <label class="fl">Durata (min)</label>
+                <input class="fi" type="number" name="appt_durata[]" min="5" step="5"
+                       placeholder="30" value="{{ a.durata_min or '' }}">
+              </div>
+            </div>
+            <div class="fg">
+              <div class="f">
+                <label class="fl">Titolo</label>
+                <input class="fi" name="appt_titolo[]" placeholder="Call TAC, Review post-fix..."
+                       value="{{ a.titolo or '' }}">
+              </div>
+              <div class="f">
+                <label class="fl">Piattaforma</label>
+                <select class="fs" name="appt_piattaforma[]"
+                        onchange="togglePiattaformaFields(this)">
+                  <option value="">— seleziona —</option>
+                  {% for p in ['Teams','Zoom','Google Meet','Webex','Telefono','In presenza','Altro'] %}
+                  <option value="{{ p }}" {%- if a.piattaforma == p %} selected{%- endif %}>{{ p }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="f appt-link-row"{% if a.piattaforma == 'Telefono' %} style="display:none"{% endif %}>
+              <label class="fl">Link riunione</label>
+              <div class="fi-link-row">
+                <input class="fi" type="text" name="appt_link[]"
+                       placeholder="https://teams.microsoft.com/..."
+                       value="{{ a.link_riunione or '' }}">
+                {% if a.link_riunione %}
+                <a class="fi-ext-link" href="{{ a.link_riunione }}" target="_blank" rel="noopener"
+                   title="Apri link">
+                  <svg fill="none" stroke="currentColor" stroke-width="1.3" viewBox="0 0 12 12">
+                    <path d="M5 2H2.5A1.5 1.5 0 001 3.5v6A1.5 1.5 0 002.5 11h6A1.5 1.5 0 0010 9.5V7"/>
+                    <path d="M7.5 1H11v3.5"/><line x1="11" y1="1" x2="6" y2="6"/>
+                  </svg>
+                </a>
+                {% endif %}
+              </div>
+            </div>
+            <div class="f appt-tel-row"{% if a.piattaforma != 'Telefono' %} style="display:none"{% endif %}>
+              <label class="fl">Numero di telefono</label>
+              <div class="fi-link-row">
+                <select class="fs" style="width:90px;flex-shrink:0">
+                  {% for pfx in ['+39','+1','+44','+33','+49','+34','+41','+31','Altro'] %}
+                  <option value="{{ pfx }}"{% if a.telefono_appt and a.telefono_appt.startswith(pfx) and pfx != 'Altro' %} selected{% endif %}>{{ pfx }}</option>
+                  {% endfor %}
+                </select>
+                <input class="fi" type="tel" name="appt_telefono[]"
+                       placeholder="333 123 4567"
+                       value="{{ a.telefono_appt or '' }}">
+              </div>
+            </div>
+            <div class="f">
+              <label class="fl">Partecipanti / Note pre-meeting</label>
+              <div class="fta-wrap">
+                <textarea class="fta fta-xs" name="appt_note[]"
+                          placeholder="Partecipanti, agenda, materiale da preparare...">{{ a.note_partecipanti or '' }}</textarea>
+              </div>
+            </div>
+            <div class="appt-row-actions">
+              <button type="button" class="ibtn del"
+                      onclick="this.closest('.appt-row').remove()"
+                      title="Rimuovi appuntamento">
+                <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12" aria-hidden="true">
+                  <line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+        <div class="appt-row">
+          <div class="fg3">
+            <div class="f"><label class="fl">Data</label><input class="fi" type="date" name="appt_data[]"></div>
+            <div class="f"><label class="fl">Ora</label><input class="fi" type="time" name="appt_ora[]" value="10:00"></div>
+            <div class="f"><label class="fl">Durata (min)</label><input class="fi" type="number" name="appt_durata[]" min="5" step="5" placeholder="30"></div>
+          </div>
+          <div class="fg">
+            <div class="f">
+              <label class="fl">Titolo</label>
+              <input class="fi" name="appt_titolo[]" placeholder="Call TAC, Review post-fix...">
+            </div>
+            <div class="f">
+              <label class="fl">Piattaforma</label>
+              <select class="fs" name="appt_piattaforma[]"
+                      onchange="togglePiattaformaFields(this)">
+                <option value="">— seleziona —</option>
+                {% for p in ['Teams','Zoom','Google Meet','Webex','Telefono','In presenza','Altro'] %}
+                <option value="{{ p }}">{{ p }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="f appt-link-row">
+            <label class="fl">Link riunione</label>
+            <input class="fi" type="text" name="appt_link[]" placeholder="https://teams.microsoft.com/...">
+          </div>
+          <div class="f appt-tel-row" style="display:none">
+            <label class="fl">Numero di telefono</label>
+            <div class="fi-link-row">
+              <select class="fs" style="width:90px;flex-shrink:0">
+                {% for pfx in ['+39','+1','+44','+33','+49','+34','+41','+31','Altro'] %}
+                <option value="{{ pfx }}">{{ pfx }}</option>
+                {% endfor %}
+              </select>
+              <input class="fi" type="tel" name="appt_telefono[]" placeholder="333 123 4567">
+            </div>
+          </div>
+          <div class="f">
+            <label class="fl">Partecipanti / Note pre-meeting</label>
+            <div class="fta-wrap">
+              <textarea class="fta fta-xs" name="appt_note[]"
+                        placeholder="Partecipanti, agenda, materiale da preparare..."></textarea>
+            </div>
+          </div>
+          <div class="appt-row-actions">
+            <button type="button" class="ibtn del" onclick="this.closest('.appt-row').remove()"
+                    title="Rimuovi appuntamento">
+              <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12" aria-hidden="true">
+                <line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      <button type="button" class="add-row" onclick="addAppt()">+ Aggiungi appuntamento</button>
+    </div>
+
+  </form>{# ---- FINE form principale ---- #}
+
+  {# ============================================================
+     TAB 5 — Allegati — FUORI dal form principale
+     Il file input non viene mai incluso nel POST di /ticket/salva
+  ============================================================ #}
+  <div class="tp" id="tp-files">
+    {% if ticket %}
+
+    <div id="upload-progress" style="display:none">
+      <div class="up-header">
+        <span class="up-filename"></span>
+        <span class="up-pct">0%</span>
+      </div>
+      <div class="up-bar-track">
+        <div class="up-bar-fill"></div>
+      </div>
+    </div>
+
+    <div class="uzone" id="upload-zone"
+         onclick="document.getElementById('file-input').click()"
+         ondragover="event.preventDefault()"
+         ondrop="handleDrop(event)">
+      <div class="uz-t">
+        <b>Clicca o trascina</b> per allegare file<br>
+        <span class="uz-sub">Log, screenshot, config, PCAP, PDF — nessun limite di dimensione</span>
+      </div>
+    </div>
+
+    {# File input separato — NON dentro il form principale #}
+    <input type="file" id="file-input" multiple
+           data-upload-url="{{ url_for('ticket_upload', ticket_id=ticket.id) }}"
+           class="visually-hidden">
+
+    <ul class="flist" id="flist">
+      {% for a in ticket.allegati %}
+      <li class="fitem" id="allegato-{{ a.id }}">
+        <svg width="10" height="10" fill="none" stroke="var(--text-muted)" stroke-width="1.2" viewBox="0 0 12 12" aria-hidden="true">
+          <rect x="2" y="1" width="8" height="10" rx="1"/>
+          <line x1="4" y1="4" x2="8" y2="4"/>
+          <line x1="4" y1="6.5" x2="8" y2="6.5"/>
+        </svg>
+        <span class="fn">{{ a.nome_file }}</span>
+        <span class="fsz">{{ a.dimensione_label }}</span>
+        <a class="fdl"
+           href="{{ url_for('download', ticket_id=ticket.id, filename=a.nome_file) }}"
+           download="{{ a.nome_file }}"
+           title="Scarica file">↓</a>
+        <button type="button" class="fdel-btn"
+                data-allegato-id="{{ a.id }}"
+                data-ticket-id="{{ ticket.id }}"
+                title="Elimina allegato">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12" aria-hidden="true">
+            <line x1="2" y1="2" x2="10" y2="10"/><line x1="10" y1="2" x2="2" y2="10"/>
+          </svg>
+        </button>
+      </li>
+      {% endfor %}
+    </ul>
+
+    {% else %}
+    <div class="info-notice">
+      <svg fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.5"/>
+        <line x1="8" y1="5.5" x2="8" y2="9"/>
+        <circle cx="8" cy="11" r=".5" fill="currentColor"/>
+      </svg>
+      Salva prima il ticket per poter allegare file.
+    </div>
+    {% endif %}
+  </div>
+
+  {# ============================================================
+     Footer
+  ============================================================ #}
+  <div class="form-footer">
+    <div class="form-footer-left">
+      <div class="save-status" id="autosave-status">
+        {% if ticket and ticket.draft_at %}
+          Autosave: <span class="save-ok">{{ ticket.draft_at.strftime('%H:%M') }}</span>
+        {% else %}
+          Autosave ogni 2 min
+        {% endif %}
+      </div>
+      {% if ticket %}
+      <form class="form-inline" method="POST"
+            action="{{ url_for('ticket_delete', ticket_id=ticket.id) }}"
+            onsubmit="return confirm('Eliminare definitivamente il ticket e tutti i suoi allegati? Questa azione è irreversibile.')">
+        <button type="submit" class="btn-delete-ticket">Elimina ticket</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="form-footer-center">
+      {% if ticket %}
+      <form class="form-inline" method="POST"
+            action="{{ url_for('ticket_chiudi', ticket_id=ticket.id) }}"
+            onsubmit="return confirm('Chiudere il ticket e spostarlo in archivio?')">
+        <button type="submit" class="btn-close-ticket">Chiudi ticket → Archivio</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="form-footer-right">
+      <button type="submit" form="ticket-form" class="btn-save">Salva ticket</button>
+    </div>
+  </div>
+
+</div>{# /form-page #}
+
+{# Variabili per main.js #}
+<script>
+  const TICKET_ID  = {{ ticket.id if ticket else 'null' }};
+  const DRAFT_URL  = {% if ticket %}"{{ url_for('ticket_draft',  ticket_id=ticket.id) }}"{% else %}null{% endif %};
+  const UPLOAD_URL = {% if ticket %}"{{ url_for('ticket_upload', ticket_id=ticket.id) }}"{% else %}null{% endif %};
+</script>
+
+{% endblock %}

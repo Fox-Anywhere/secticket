@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="arch-hdr">
+  <div>
+    <div class="pt">Archivio ticket chiusi</div>
+    <div class="ps">{{ tickets|length }} ticket · dettaglio completo — clicca per espandere</div>
+  </div>
+  <input class="search-box" id="archivio-search" type="search"
+         placeholder="Cerca numero, cliente, descrizione, logbook...">
+</div>
+
+{% if tickets %}
+<div class="arch-cards" id="arch-cards">
+  {% for ticket in tickets %}
+  <div class="ac">
+
+    {# ---- HEADER cliccabile ---- #}
+    <div class="ac-hdr">
+      <div class="ac-hdr-left">
+        <span class="tnum">{{ ticket.numero }}</span>
+        <span class="ac-title">{{ ticket.titolo }}</span>
+      </div>
+      <div class="ac-meta">
+        {% if ticket.urgenza == 'Critico' %}<span class="badge b-critico">Critico</span>
+        {% elif ticket.urgenza == 'Alto' %}<span class="badge b-alto">Alto</span>
+        {% elif ticket.urgenza == 'Moderato' %}<span class="badge b-moderato">Moderato</span>
+        {% elif ticket.urgenza == 'Basso' %}<span class="badge b-basso">Basso</span>
+        {% endif %}
+        {% if ticket.vendor %}<span class="vtag">{{ ticket.vendor }}</span>{% endif %}
+        <span class="ac-dates">
+          {{ ticket.created_at.strftime('%d/%m') }} →
+          {{ ticket.last_updated.strftime('%d/%m') }} ·
+          {{ ((ticket.last_updated - ticket.created_at).days)|abs }} gg
+        </span>
+        {% if ticket.cliente %}<span class="ac-cliente">{{ ticket.cliente }}</span>{% endif %}
+        <svg class="ac-chevron" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M3 4.5l3 3 3-3"/>
+        </svg>
+      </div>
+    </div>
+
+    {# ---- BODY espandibile ---- #}
+    <div class="ac-body">
+      <div class="ac-grid">
+
+        {# Apparato #}
+        <div>
+          <div class="ad-label">Apparato</div>
+          <div class="ad-val muted">
+            {% if ticket.modello %}{{ ticket.modello }}{% endif %}
+            {% if ticket.serial_number %} · SN: {{ ticket.serial_number }}{% endif %}
+            {% if ticket.firmware %} · {{ ticket.firmware }}{% endif %}
+            {% if not ticket.modello and not ticket.serial_number and not ticket.firmware %}—{% endif %}
+          </div>
+        </div>
+
+        {# Presa in carico #}
+        <div>
+          <div class="ad-label">Presa in carico</div>
+          <div class="ad-val muted">{{ ticket.presa_in_carico_label }}</div>
+        </div>
+
+        {# Ticket vendor #}
+        <div>
+          <div class="ad-label">Ticket vendor</div>
+          <div class="ad-val">
+            {% if ticket.ticket_vendor %}
+              <span class="mono blue">{{ ticket.ticket_vendor }}</span>
+            {% else %}—{% endif %}
+          </div>
+        </div>
+
+        {# Ultimo aggiornamento #}
+        <div>
+          <div class="ad-label">Ultimo aggiornamento</div>
+          <div class="ad-val muted">{{ ticket.update_label }}</div>
+        </div>
+
+        {# Descrizione — full width #}
+        {% if ticket.descrizione %}
+        <div class="ac-full">
+          <div class="ad-label">Descrizione attività</div>
+          <div class="ad-box">{{ ticket.descrizione }}</div>
+        </div>
+        {% endif %}
+
+        {# Logbook — full width #}
+        {% if ticket.logbook %}
+        <div class="ac-full">
+          <div class="ad-label">Note personali / Logbook</div>
+          <div class="ad-box">{{ ticket.logbook }}</div>
+        </div>
+        {% endif %}
+
+        {# Chiamate #}
+        <div>
+          <div class="ad-label">Chiamate</div>
+          {% if ticket.chiamate %}
+          <div class="ad-val">{{ ticket.chiamate|length }} chiamate</div>
+          <ul class="ad-list">
+            {% for c in ticket.chiamate %}
+            <li>{{ c.nome_ruolo or '—' }}
+              {%- if c.ora %} · {{ c.ora }}{% endif %}
+              {%- if c.esito_note %} — {{ c.esito_note }}{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="ad-val muted">—</div>
+          {% endif %}
+        </div>
+
+        {# Allegati #}
+        <div>
+          <div class="ad-label">Allegati</div>
+          {% if ticket.allegati %}
+          <ul class="ad-list">
+            {% for a in ticket.allegati %}
+            <li>
+              <a class="blue"
+                 href="{{ url_for('download', ticket_id=ticket.id, filename=a.nome_file) }}"
+                 download="{{ a.nome_file }}">{{ a.nome_file }}</a>
+              <span class="muted"> · {{ a.dimensione_label }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="ad-val muted">—</div>
+          {% endif %}
+        </div>
+
+        {# Appuntamenti — full width se presenti #}
+        {% if ticket.appuntamenti %}
+        <div class="ac-full">
+          <div class="ad-label">Appuntamenti</div>
+          <ul class="ad-list">
+            {% for a in ticket.appuntamenti %}
+            <li>{{ a.titolo or '—' }} · {{ a.data_label }}
+              {%- if a.piattaforma %} · {{ a.piattaforma }}{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        {# Tags — full width se presenti #}
+        {% if ticket.tags %}
+        <div class="ac-full">
+          <div class="ad-label">Tag</div>
+          <div class="ad-val muted">{{ ticket.tags }}</div>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div class="es-icon">
+    <svg fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="8" y="12" width="32" height="28" rx="3"/>
+      <line x1="15" y1="20" x2="33" y2="20"/>
+      <line x1="15" y1="26" x2="27" y2="26"/>
+    </svg>
+  </div>
+  <div class="es-title">Nessun ticket chiuso</div>
+  <div class="es-sub">
+    I ticket chiusi appariranno qui.
+    <a href="{{ url_for('dashboard') }}">Vai alla dashboard</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

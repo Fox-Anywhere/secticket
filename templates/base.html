@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecTicket</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/styles/tokens.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+  <div class="app">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="3" width="12" height="10" rx="1.5"/>
+            <line x1="5" y1="3" x2="5" y2="13"/>
+            <line x1="11" y1="3" x2="11" y2="13"/>
+          </svg>
+        </div>
+        <span class="brand-name">SecTicket</span>
+        <span class="brand-sub">v2</span>
+      </div>
+
+      <div class="top-pills">
+        <div class="tpill">Aperti: <b>{{ topbar_aperti }}</b></div>
+        <div class="tpill{% if topbar_critici > 0 %} red{% endif %}">
+          Critici: <b>{{ topbar_critici }}</b>
+        </div>
+        <div class="tpill">Archivio: <b>{{ topbar_archivio }}</b></div>
+        {% if topbar_prossimo_appt %}
+        <div class="tpill green">
+          Pross. appt: <b>{{ topbar_prossimo_appt.data_label }}</b>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="top-right">
+        <div class="search-wrap">
+          <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="6.5" cy="6.5" r="4"/>
+            <line x1="9.5" y1="9.5" x2="13" y2="13"/>
+          </svg>
+          <input id="search-global" class="fi search-input" type="search"
+                 placeholder="Cerca ticket...">
+          <div id="search-results" class="search-results" hidden></div>
+        </div>
+        <button class="nb" id="notif-btn"
+                onclick="richiestaNotifiche()"
+                title="Abilita notifiche appuntamenti">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 2a4 4 0 00-4 4v2.5L2.5 10h11L12 8.5V6a4 4 0 00-4-4z"/>
+            <path d="M6.5 11.5a1.5 1.5 0 003 0"/>
+          </svg>
+          <span class="sr-only">Notifiche</span>
+        </button>
+        <div class="avatar">ST</div>
+      </div>
+    </header>
+
+    <div class="layout">
+
+      <!-- SIDEBAR -->
+      <nav class="sidebar">
+        <a href="{{ url_for('dashboard') }}"
+           class="nb{% if request.endpoint == 'dashboard' %} on{% endif %}"
+           title="Dashboard">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="2" width="5" height="5" rx="1"/>
+            <rect x="9" y="2" width="5" height="5" rx="1"/>
+            <rect x="2" y="9" width="5" height="5" rx="1"/>
+            <rect x="9" y="9" width="5" height="5" rx="1"/>
+          </svg>
+          <span class="sr-only">Dashboard</span>
+        </a>
+
+        <a href="{{ url_for('archivio') }}"
+           class="nb{% if request.endpoint == 'archivio' %} on{% endif %}"
+           title="Archivio">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="5" width="12" height="9" rx="1.5"/>
+            <path d="M5 5V4a3 3 0 016 0v1"/>
+            <line x1="8" y1="8" x2="8" y2="11"/>
+          </svg>
+          <span class="sr-only">Archivio</span>
+        </a>
+
+        <a href="{{ url_for('appuntamenti_view') }}"
+           class="nb{% if request.endpoint == 'appuntamenti_view' %} on{% endif %}"
+           title="Appuntamenti">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="3" width="12" height="11" rx="1.5"/>
+            <line x1="5" y1="1.5" x2="5" y2="4.5"/>
+            <line x1="11" y1="1.5" x2="11" y2="4.5"/>
+            <line x1="2" y1="7" x2="14" y2="7"/>
+            <rect x="5" y="9" width="2" height="2" rx=".5"/>
+            <rect x="9" y="9" width="2" height="2" rx=".5"/>
+          </svg>
+          <span class="sr-only">Appuntamenti</span>
+        </a>
+
+        <div class="nb-sep"></div>
+
+        <button class="nb" title="Impostazioni" disabled>
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="2.5"/>
+            <path d="M8 2v1.5M8 12.5V14M2 8h1.5M12.5 8H14M3.5 3.5l1 1M11.5 11.5l1 1M11.5 4.5l-1 1M4.5 11.5l-1 1"/>
+          </svg>
+          <span class="sr-only">Impostazioni</span>
+        </button>
+      </nav>
+
+      <!-- CONTENT -->
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

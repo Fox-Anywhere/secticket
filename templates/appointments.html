@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="ph">
+  <div>
+    <div class="pt">Appuntamenti</div>
+    <div class="ps">
+      {% set total = oggi|length + prossimi|length + passati|length %}
+      {{ oggi|length + prossimi|length }} in agenda · {{ passati|length }} passati
+    </div>
+  </div>
+  <a href="{{ url_for('ticket_nuovo') }}" class="btn-new">
+    <span class="bplus">+</span>Nuovo ticket
+  </a>
+</div>
+
+{% if not oggi and not prossimi and not passati %}
+<div class="empty-state">
+  <div class="es-icon">
+    <svg fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="8" y="8" width="32" height="32" rx="3"/>
+      <line x1="8" y1="18" x2="40" y2="18"/>
+      <line x1="16" y1="4" x2="16" y2="14"/>
+      <line x1="32" y1="4" x2="32" y2="14"/>
+    </svg>
+  </div>
+  <div class="es-title">Nessun appuntamento</div>
+  <div class="es-sub">
+    Aggiungi appuntamenti aprendo un ticket e usando la scheda Appuntamenti.
+    <a href="{{ url_for('dashboard') }}">Vai alla dashboard</a>
+  </div>
+</div>
+
+{% else %}
+
+{# ---- OGGI ---- #}
+{% if oggi %}
+<div class="appt-sect">
+  <div class="sect-label">Oggi · {{ oggi|length }}</div>
+  <div class="appt-cards">
+    {% for a in oggi %}
+    <div class="apcard today">
+      <div class="ap-top">
+        <div class="ap-title">{{ a.titolo or '—' }}</div>
+        <div class="ap-date">
+          {{ a.data_label }}{% if a.durata_min %} · {{ a.durata_min }} min{% endif %}
+        </div>
+      </div>
+      <div class="ap-meta">
+        {% if a.ticket.urgenza == 'Critico' %}<span class="badge b-critico">Critico</span>
+        {% elif a.ticket.urgenza == 'Alto' %}<span class="badge b-alto">Alto</span>
+        {% elif a.ticket.urgenza == 'Moderato' %}<span class="badge b-moderato">Moderato</span>
+        {% elif a.ticket.urgenza == 'Basso' %}<span class="badge b-basso">Basso</span>
+        {% endif %}
+        <a href="{{ url_for('ticket_detail', ticket_id=a.ticket.id) }}" class="mi ap-ticket-link">
+          {{ a.ticket.numero }}{% if a.ticket.cliente %} · {{ a.ticket.cliente }}{% endif %}
+        </a>
+        {% if a.piattaforma %}<span class="mi">{{ a.piattaforma }}</span>{% endif %}
+        {% if a.link_riunione %}
+        <a class="ap-link" href="{{ a.link_riunione }}" target="_blank" rel="noopener noreferrer">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M5 2H2v8h8V7"/><path d="M7.5 2H10v2.5M10 2L6 6"/>
+          </svg>
+          Apri link
+        </a>
+        {% endif %}
+      </div>
+      {% if a.note_partecipanti %}
+      <div class="ap-notes">{{ a.note_partecipanti }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{# ---- PROSSIMI ---- #}
+{% if prossimi %}
+<div class="appt-sect">
+  <div class="sect-label">Prossimi · {{ prossimi|length }}</div>
+  <div class="appt-cards">
+    {% for a in prossimi %}
+    <div class="apcard upcoming">
+      <div class="ap-top">
+        <div class="ap-title">{{ a.titolo or '—' }}</div>
+        <div class="ap-date">
+          {{ a.data_label }}{% if a.durata_min %} · {{ a.durata_min }} min{% endif %}
+        </div>
+      </div>
+      <div class="ap-meta">
+        {% if a.ticket.urgenza == 'Critico' %}<span class="badge b-critico">Critico</span>
+        {% elif a.ticket.urgenza == 'Alto' %}<span class="badge b-alto">Alto</span>
+        {% elif a.ticket.urgenza == 'Moderato' %}<span class="badge b-moderato">Moderato</span>
+        {% elif a.ticket.urgenza == 'Basso' %}<span class="badge b-basso">Basso</span>
+        {% endif %}
+        <a href="{{ url_for('ticket_detail', ticket_id=a.ticket.id) }}" class="mi ap-ticket-link">
+          {{ a.ticket.numero }}{% if a.ticket.cliente %} · {{ a.ticket.cliente }}{% endif %}
+        </a>
+        {% if a.piattaforma %}<span class="mi">{{ a.piattaforma }}</span>{% endif %}
+        {% if a.link_riunione %}
+        <a class="ap-link" href="{{ a.link_riunione }}" target="_blank" rel="noopener noreferrer">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M5 2H2v8h8V7"/><path d="M7.5 2H10v2.5M10 2L6 6"/>
+          </svg>
+          Apri link
+        </a>
+        {% endif %}
+      </div>
+      {% if a.note_partecipanti %}
+      <div class="ap-notes">{{ a.note_partecipanti }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{# ---- PASSATI ---- #}
+{% if passati %}
+<div class="appt-sect">
+  <div class="sect-label">Passati · {{ passati|length }}</div>
+  <div class="appt-cards">
+    {% for a in passati %}
+    <div class="apcard past">
+      <div class="ap-top">
+        <div class="ap-title">{{ a.titolo or '—' }}</div>
+        <div class="ap-date">
+          {{ a.data_label }}{% if a.durata_min %} · {{ a.durata_min }} min{% endif %}
+        </div>
+      </div>
+      <div class="ap-meta">
+        {% if a.ticket.urgenza == 'Critico' %}<span class="badge b-critico">Critico</span>
+        {% elif a.ticket.urgenza == 'Alto' %}<span class="badge b-alto">Alto</span>
+        {% elif a.ticket.urgenza == 'Moderato' %}<span class="badge b-moderato">Moderato</span>
+        {% elif a.ticket.urgenza == 'Basso' %}<span class="badge b-basso">Basso</span>
+        {% endif %}
+        <a href="{{ url_for('ticket_detail', ticket_id=a.ticket.id) }}" class="mi ap-ticket-link">
+          {{ a.ticket.numero }}{% if a.ticket.cliente %} · {{ a.ticket.cliente }}{% endif %}
+        </a>
+        {% if a.piattaforma %}<span class="mi">{{ a.piattaforma }}</span>{% endif %}
+        {% if a.link_riunione %}
+        <a class="ap-link" href="{{ a.link_riunione }}" target="_blank" rel="noopener noreferrer">
+          <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M5 2H2v8h8V7"/><path d="M7.5 2H10v2.5M10 2L6 6"/>
+          </svg>
+          Apri link
+        </a>
+        {% endif %}
+      </div>
+      {% if a.note_partecipanti %}
+      <div class="ap-notes">{{ a.note_partecipanti }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% endif %}
+
+{% endblock %}
