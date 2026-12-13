@@ -3,6 +3,10 @@
 Web app per ticketing di sicurezza informatica
 (firewall troubleshooting, vendor TAC, clienti).
 
+> **English:** a local ticketing app for security operations work — firewall troubleshooting, vendor TAC cases,
+> customer calls and appointments. Flask + SQLite, packaged as a single Windows exe with auto-update from GitHub Releases.
+> Everything stays on your PC.
+
 ## Installazione rapida (consigliata)
 
 1. Vai su GitHub Releases e scarica `SecTicket.exe`

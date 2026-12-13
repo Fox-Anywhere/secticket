@@ -1,0 +1,4 @@
+# Templates and CSS make GitHub label this repo as HTML; count the Python app instead
+templates/** linguist-detectable=false
+static/** linguist-detectable=false
+styles/** linguist-detectable=false
