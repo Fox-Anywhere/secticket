@@ -1,5 +1,10 @@
 # SecTicket
 
+> **Archiviato — non più mantenuto.** Il lavoro è proseguito in FluxDesk. Il codice resta disponibile così com'è.
+> _Archived, no longer maintained: superseded by FluxDesk._
+>
+> Progetto sviluppato con l'intelligenza artificiale (Claude Code) / built with AI coding agents.
+
 Web app per ticketing di sicurezza informatica
 (firewall troubleshooting, vendor TAC, clienti).
 
